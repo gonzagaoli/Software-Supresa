@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Software Surpresa :)</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body{ margin:0; background:#000; color:#00ff88; font-family:'Orbitron', sans-serif; overflow:hidden; }
+canvas{ position:fixed; top:0; left:0; z-index:-1; }
+
+#intro{
+position:fixed; width:100%; height:100%; background:black;
+display:flex; align-items:center; justify-content:center;
+flex-direction:column; color:#00ff88; font-size:24px; z-index:10;
+animation:fadeOut 3s forwards 4s;
+}
+
+@keyframes fadeOut{ to{opacity:0; visibility:hidden;} }
+
+.container{
+position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+text-align:center; background:rgba(0,0,0,0.9); padding:40px;
+border-radius:20px; box-shadow: 0 0 20px #00ff88, 0 0 40px #00ff88;
+opacity:0; animation:entrar 2s forwards 4s; width: 85%; max-width: 500px;
+}
+
+@keyframes entrar{ to{opacity:1;} }
+
+h1{ font-size:35px; text-shadow:0 0 20px #00ff88; margin-bottom: 5px; }
+h2{ margin-top:0; font-size: 16px; color: #fff; letter-spacing: 2px; }
+
+/* BOLO 3D */
+.bolo-container {
+    width: 200px;
+    height: 250px;
+    margin: 20px auto;
+    cursor: pointer;
+    perspective: 1000px;
+    transform-style: preserve-3d;
+    animation: girarBolo 10s linear infinite;
+}
+
+@keyframes girarBolo {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(360deg); }
+}
+
+.camada {
+    position: absolute;
+    width: 100%;
+    border-radius: 50%;
+    background: #111;
+    border: 3px solid #00ff88;
+    box-shadow: 0 0 15px #00ff88;
+    transform-style: preserve-3d;
+}
+
+.camada-inferior { height: 100px; bottom: 0; left: 0; width: 200px; background: #111; }
+.camada-superior { height: 80px; bottom: 60px; left: 25px; width: 150px; background: #111; }
+
+.topo {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: #00ff88;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+}
+
+.granulado { position: absolute; width: 4px; height: 8px; border-radius: 2px; }
+
+.vela {
+    position: absolute;
+    width: 10px; height: 40px;
+    background: #00ff88;
+    border-radius: 5px;
+    box-shadow: 0 0 10px #00ff88;
+}
+
+.vela::after {
+    content: '';
+    position: absolute;
+    top: -12px; left: 2px;
+    width: 6px; height: 12px;
+    background: #fff;
+    border-radius: 50% 50% 20% 20%;
+    box-shadow: 0 0 15px #fff, 0 0 25px #00ff88;
+    animation: chama 0.4s infinite alternate;
+}
+
+@keyframes chama { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.2); opacity: 1; } }
+
+.v1 { bottom: 130px; left: 95px; }
+.v2 { bottom: 120px; left: 60px; }
+.v3 { bottom: 120px; left: 130px; }
+
+#mensagem{ 
+    margin-top:20px; font-size:16px; min-height: 120px;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    border-top: 1px solid #00ff8833;
+    padding-top: 15px;
+}
+
+.sub-msg { color: #00ff88; font-size: 11px; margin-top: 10px; opacity: 0.7; }
+
+.particula{
+    position:absolute; width:5px; height:5px; border-radius:50%; 
+    pointer-events: none; animation:explode 0.8s linear forwards;
+}
+
+@keyframes explode{ from{ opacity:1; transform:translate(0,0); } to{ opacity:0; transform:translate(var(--x),var(--y)); } }
+
+footer{ position:absolute; bottom:10px; width:100%; text-align:center; font-size:10px; opacity:0.5; }
+</style>
+</head>
+
+<body>
+
+<div id="intro">
+    <div>> Esse Software</div>
+    <div>> Foi desenvolvido</div>
+    <div>> Para Nara Sophia Aguarde</div>
+</div>
+
+<canvas id="matrix"></canvas>
+
+<div class="container">
+    <h1>PARABÉNS Nara Sophia!</h1>
+    <h2>Esse Software é para você :)</h2>
+    
+    <div class="bolo-container" id="bolo" onclick="ativar(event)">
+        <div class="vela v1"></div>
+        <div class="vela v2"></div>
+        <div class="vela v3"></div>
+        <div class="camada camada-superior"><div class="topo" id="topo-sup"></div></div>
+        <div class="camada camada-inferior"><div class="topo" id="topo-inf"></div></div>
+    </div>
+
+    <audio id="musica">
+        <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_2a7d2d8c4a.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="mensagem">
+        <p style="color: #fff;">[ Toque no bolo 8 vezes para receber as mensagem ]</p>
+    </div>
+    <div class="sub-msg">Esse Software é para Nara Sophia</div>
+</div>
+
+<footer>
+    Criador do Software: Lázaro Gonzaga
+</footer>
+
+<script>
+/* MATRIX EFFECT */
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.onresize = resize; resize();
+
+const letters = "NARASOPHIA2026";
+const fontSize = 14;
+const columns = Math.floor(canvas.width / fontSize);
+const drops = Array(columns).fill(1);
+
+function draw() {
+    ctx.fillStyle = "rgba(0,0,0,0.05)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#00ff88"; ctx.font = fontSize + "px monospace";
+    for (let i = 0; i < drops.length; i++) {
+        const text = letters[Math.floor(Math.random() * letters.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+    }
+}
+setInterval(draw, 35);
+
+/* DECORAÇÃO BOLO */
+function criarGranulado(pai, qtd) {
+    const cores = ['#00ff88', '#ff007f', '#00e5ff', '#ffff00'];
+    for(let i=0; i<qtd; i++) {
+        let g = document.createElement('div');
+        g.className = 'granulado';
+        g.style.backgroundColor = cores[Math.floor(Math.random()*cores.length)];
+        g.style.boxShadow = `0 0 5px ${g.style.backgroundColor}`;
+        g.style.left = Math.random() * 90 + '%';
+        g.style.top = Math.random() * 80 + '%';
+        g.style.transform = `rotate(${Math.random()*360}deg)`;
+        pai.appendChild(g);
+    }
+}
+criarGranulado(document.getElementById('topo-sup'), 20);
+criarGranulado(document.getElementById('topo-inf'), 35);
+
+/* NOVAS MENSAGENS */
+const frases = [
+    "<b>Feliz Aniversário, Nara Sophia!</b><br>Que seu dia seja tão radiante quanto seu sorriso.",
+    "<b>Que Deus te abençoe!</b><br>Desejo muita luz, paz e sabedoria em cada passo.",
+    "<b>Nara, o mundo é pequeno para você!</b><br>Que este novo ciclo traga conquistas extraordinárias.",
+    "<b>Saúde e Felicidade!</b><br>Que nunca te falte motivos para sorrir e celebrar a vida.",
+    "<b>Um presente para você...</b><br>Que a alegria de hoje se repita em todos os dias do seu ano.",
+    "<b>Brilhe muito!</b><br>Sua presença torna o mundo um lugar muito mais especial.",
+    "<b>Dia de Festa!</b><br>Comemore cada segundo, você merece todo o amor do mundo.",
+    "<b>Desejo Descriptografado:</b><br>Muito sucesso, prosperidade e sonhos realizados!"
+];
+let indice = 0;
+
+function ativar(e) {
+    document.getElementById("musica").play().catch(() => {});
+    const display = document.getElementById("mensagem");
+    
+    // Efeito de escrita
+    display.innerHTML = `<div style="color:#fff">> ${frases[indice]}</div>`;
+    indice = (indice + 1) % frases.length;
+
+    // Explosão de cores
+    for (let i = 0; i < 50; i++) {
+        let p = document.createElement("div");
+        p.className = "particula";
+        const cores = ['#00ff88', '#ff007f', '#00e5ff', '#ffffff'];
+        p.style.backgroundColor = cores[Math.floor(Math.random()*cores.length)];
+        p.style.left = e.clientX + "px";
+        p.style.top = e.clientY + "px";
+        p.style.setProperty("--x", (Math.random() * 400 - 200) + "px");
+        p.style.setProperty("--y", (Math.random() * 400 - 200) + "px");
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+    }
+}
+</script>
+
+</body>
+      </html>
